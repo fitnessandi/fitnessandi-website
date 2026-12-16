@@ -1131,30 +1131,3 @@ export async function rankMeals(
     return [];
   }
 }
-      description: meal.description || '',
-      items: meal.ingredients || [],
-      calories: Math.round(meal.calories),
-      protein_g: Math.round(meal.protein_g),
-      carbs_g: Math.round(meal.carbs_g),
-      fat_g: Math.round(meal.fat_g)
-    }));
-    
-    console.log(`[rankMeals] Returning ${mealSuggestions.length} meal recommendations`);
-    
-    // Log recommendation event (fire-and-forget, non-blocking)
-    // This captures recommendation context for future model retraining
-    if (rankedMeals.length > 0) {
-      const { logRecommendation } = await import('@/lib/meal-recommender/logger');
-      const mealIds = rankedMeals.map(m => m.id);
-      logRecommendation(userId, mealIds, requestedSlot, profileData, remainingMacros);
-    }
-    
-    return mealSuggestions;
-    
-  } catch (error) {
-    console.error('[rankMeals] Unexpected error:', error);
-    // Return empty array to maintain service availability
-    // Caller can handle empty results gracefully
-    return [];
-  }
-}
