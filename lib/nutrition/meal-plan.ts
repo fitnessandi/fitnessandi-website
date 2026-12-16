@@ -142,7 +142,7 @@ export async function generateMealPlanForUser(
             protein_g: meal.protein_g,
             carbs_g: meal.carbs_g,
             fat_g: meal.fat_g,
-            ingredients: meal.ingredients || [],
+            items: meal.ingredients || [],
             cuisine_type: meal.cuisine_type
           });
           console.log(`[generateMealPlanForUser] Added emergency fallback meal for ${mealType}`);
@@ -169,7 +169,7 @@ export async function generateMealPlanForUser(
             protein_g: meal.protein_g,
             carbs_g: meal.carbs_g,
             fat_g: meal.fat_g,
-            ingredients: meal.ingredients || [],
+            items: meal.ingredients || [],
             cuisine_type: meal.cuisine_type
           });
           console.log(`[generateMealPlanForUser] Added emergency fallback after error for ${mealType}`);

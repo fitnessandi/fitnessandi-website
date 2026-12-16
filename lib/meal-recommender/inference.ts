@@ -1082,7 +1082,7 @@ export async function rankMeals(
       protein_g: meal.protein_g,
       carbs_g: meal.carbs_g,
       fat_g: meal.fat_g,
-      ingredients: meal.ingredients || [],
+      items: meal.ingredients || [],  // Map ingredients to items
       cuisine_type: meal.cuisine_type || ''
     }));
     

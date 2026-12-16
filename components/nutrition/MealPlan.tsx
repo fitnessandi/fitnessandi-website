@@ -314,7 +314,7 @@ export default function MealPlan({ userId, date, remainingMacros }: MealPlanProp
                   {suggestion.description}
                 </p>
 
-                {suggestion.items.length > 0 && (
+                {suggestion.items && suggestion.items.length > 0 && (
                   <ul className="flex flex-col gap-0.5 pl-3">
                     {suggestion.items.map((item, i) => (
                       <li key={i} className="list-disc font-body text-[12px] text-[var(--color-text-3)]">
