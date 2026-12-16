@@ -11,16 +11,20 @@ export async function POST(request: Request): Promise<Response> {
 
   const { userId, mealType, profileData, remainingMacros, foodPreferences, allergies } = body;
 
+  console.log('[generate-meal-plan] Request received:', { userId, mealType, hasProfile: !!profileData });
+
   if (!userId || typeof userId !== 'string' || userId.trim() === '') {
     return new Response('userId is required', { status: 400 });
   }
   const mealTypeStr = typeof mealType === 'string' && VALID_MEAL_TYPES.has(mealType) ? mealType : undefined;
 
   if (!process.env.GROQ_API_KEY) {
+    console.error('[generate-meal-plan] GROQ_API_KEY not configured');
     return new Response('GROQ_API_KEY not configured', { status: 500 });
   }
 
   try {
+    console.log('[generate-meal-plan] Calling generateMealPlanForUser...');
     const suggestions = await generateMealPlanForUser(userId, {
       mealType: mealTypeStr,
       profileData: profileData && typeof profileData === 'object' ? (profileData as ProfileContext) : undefined,
@@ -29,8 +33,10 @@ export async function POST(request: Request): Promise<Response> {
       allergies: Array.isArray(allergies) ? (allergies as string[]) : undefined,
     });
 
+    console.log('[generate-meal-plan] Generated suggestions:', suggestions.length);
     return Response.json({ suggestions }, { status: 200 });
-  } catch {
+  } catch (error) {
+    console.error('[generate-meal-plan] Error:', error);
     return new Response('Meal plan generation failed', { status: 502 });
   }
 }

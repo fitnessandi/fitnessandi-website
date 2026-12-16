@@ -106,16 +106,25 @@ export async function generateMealPlanForUser(
   // Generate recommendations for each unlogged meal type
   const allRecommendations: MealSuggestion[] = [];
   
+  console.log('[generateMealPlanForUser] Will call rankMeals for:', mealTypesToRecommend);
+  
   for (const mealType of mealTypesToRecommend) {
+    console.log(`[generateMealPlanForUser] Calling rankMeals for ${mealType}...`);
     const recommendations = await rankMeals(userId, mealType, profile, remaining);
+    console.log(`[generateMealPlanForUser] rankMeals returned ${recommendations.length} suggestions for ${mealType}`);
+    
     // Take a random meal from the top recommendations for variety
     if (recommendations.length > 0) {
       // Randomly select from top 3 (or all if less than 3)
       const poolSize = Math.min(3, recommendations.length);
       const randomIndex = Math.floor(Math.random() * poolSize);
       allRecommendations.push(recommendations[randomIndex]);
+      console.log(`[generateMealPlanForUser] Selected 1 recommendation for ${mealType}`);
+    } else {
+      console.warn(`[generateMealPlanForUser] No recommendations returned for ${mealType}`);
     }
   }
   
+  console.log(`[generateMealPlanForUser] Total recommendations: ${allRecommendations.length}`);
   return allRecommendations;
 }

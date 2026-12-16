@@ -845,16 +845,20 @@ export async function rankAndSelectTop5(
   try {
     // Handle empty candidate list
     if (!meals || meals.length === 0) {
-      console.warn('[Ranking] No candidate meals provided');
+      console.warn('[rankAndSelectTop5] No candidate meals provided');
       return [];
     }
     
+    console.log(`[rankAndSelectTop5] Starting with ${meals.length} candidate meals`);
+    
     // Compute features for all candidate meals
-    console.log(`[Ranking] Computing features for ${meals.length} candidate meals`);
+    console.log(`[rankAndSelectTop5] Computing features for ${meals.length} candidate meals`);
     const featureVectors: number[][] = [];
     
-    for (const meal of meals) {
+    for (let i = 0; i < meals.length; i++) {
+      const meal = meals[i];
       try {
+        console.log(`[rankAndSelectTop5] Computing features for meal ${i+1}/${meals.length}: ${meal.name}`);
         const features = await computeFeatures(
           profile,
           meal,
@@ -864,33 +868,38 @@ export async function rankAndSelectTop5(
           supabase
         );
         
+        console.log(`[rankAndSelectTop5] Features computed for ${meal.name}:`, features);
+        
         // Validate feature vector
         if (!validateFeatureVector(features, modelState.schema)) {
-          console.error(`[Ranking] Invalid feature vector for meal ${meal.id}, skipping`);
+          console.error(`[rankAndSelectTop5] Invalid feature vector for meal ${meal.id}, skipping`);
           continue;
         }
         
         featureVectors.push(features);
       } catch (error) {
-        console.error(`[Ranking] Error computing features for meal ${meal.id}:`, error);
+        console.error(`[rankAndSelectTop5] Error computing features for meal ${meal.id}:`, error);
         // Skip this meal, continue with others
       }
     }
     
+    console.log(`[rankAndSelectTop5] Successfully computed ${featureVectors.length} feature vectors`);
+    
     if (featureVectors.length === 0) {
-      console.error('[Ranking] No valid feature vectors computed');
+      console.error('[rankAndSelectTop5] No valid feature vectors computed - returning empty');
       return [];
     }
     
     // Filter meals to only those with valid features
     const validMeals = meals.slice(0, featureVectors.length);
+    console.log(`[rankAndSelectTop5] ${validMeals.length} meals have valid features`);
     
     let scores: number[];
     let usedFallback = false;
     
     // Attempt ML ranking via Railway, fall back to heuristic on error
     try {
-      console.log('[Ranking] Calling Railway ML service for ranking');
+      console.log('[rankAndSelectTop5] Attempting Railway ML service for ranking');
       
       // Import Railway client
       const { rankMealsWithML } = await import('@/lib/meal-recommender/railway-client');
@@ -902,39 +911,46 @@ export async function rankAndSelectTop5(
         features: featureVectors[index]
       }));
       
+      console.log(`[rankAndSelectTop5] Calling Railway with ${candidates.length} candidates`);
+      
       // Call Railway ranking service
       const rankedResults = await rankMealsWithML(candidates);
       
       // Extract scores (already sorted by Railway, but we need scores array)
       scores = rankedResults.map(r => r.score);
       
-      console.log('[Ranking] Railway ML ranking successful');
+      console.log('[rankAndSelectTop5] Railway ML ranking successful, got scores:', scores);
     } catch (error) {
       // Railway failed, use fallback heuristic
       console.warn(
-        '[Ranking] Railway ML service failed, falling back to heuristic ranking:',
-        error instanceof Error ? error.message : error
+        '[rankAndSelectTop5] Railway ML service failed, falling back to heuristic ranking:',
+        error instanceof Error ? error.message : String(error)
       );
       usedFallback = true;
       
+      console.log('[rankAndSelectTop5] Computing fallback heuristic scores...');
       scores = fallbackHeuristicRanking(validMeals, remaining);
-      console.log('[Ranking] Fallback heuristic ranking complete');
+      console.log('[rankAndSelectTop5] Fallback heuristic ranking complete, scores:', scores);
     }
     
     // Rank meals by score
+    console.log('[rankAndSelectTop5] Sorting meals by score...');
     const rankedMeals = sortMealsByScore(validMeals, scores);
+    console.log(`[rankAndSelectTop5] Ranked ${rankedMeals.length} meals`);
     
     // Select top meals with randomization for variety
+    console.log('[rankAndSelectTop5] Selecting top 5 with variety...');
     const topMeals = selectTopWithVariety(rankedMeals, 5);
     
     console.log(
-      `[Ranking] Ranked ${validMeals.length} meals, returning ${topMeals.length} with variety` +
+      `[rankAndSelectTop5] SUCCESS: Ranked ${validMeals.length} meals, returning ${topMeals.length} with variety` +
       (usedFallback ? ' (using fallback heuristic)' : ' (using trained model)')
     );
     
     return topMeals;
   } catch (error) {
-    console.error('[Ranking] Unexpected error in rankAndSelectTop5:', error);
+    console.error('[rankAndSelectTop5] FATAL ERROR:', error);
+    console.error('[rankAndSelectTop5] Error stack:', error instanceof Error ? error.stack : 'No stack trace');
     // Return empty array rather than crashing
     return [];
   }
