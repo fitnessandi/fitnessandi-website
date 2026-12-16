@@ -1025,109 +1025,73 @@ export async function rankMeals(
   remainingMacros: RemainingMacros
 ): Promise<MealSuggestion[]> {
   try {
-    console.log(`[rankMeals] Starting meal ranking for user ${userId}, meal type: ${mealType || 'any'}`);
+    console.log(`[rankMeals] SIMPLIFIED VERSION - Starting for ${mealType}`);
     
     // Import Supabase client
     const { createServerClient } = await import('@/lib/supabase/server');
     const supabase = createServerClient();
     
+    console.log('[rankMeals] Supabase client created');
+    
     // Fetch candidate meals from meals table
-    let query = supabase
-      .from('meals')
-      .select('*');
+    let query = supabase.from('meals').select('*');
     
     if (mealType) {
       query = query.eq('meal_slot', mealType);
-      console.log(`[rankMeals] Filtering by meal_slot: ${mealType}`);
     }
+    
+    // Limit to 10 for now
+    query = query.limit(10);
     
     const { data: candidateMeals, error: mealsError } = await query;
     
+    console.log(`[rankMeals] Query result: ${candidateMeals?.length || 0} meals, error: ${mealsError ? 'YES' : 'NO'}`);
+    
     if (mealsError) {
-      console.error('[rankMeals] Error fetching candidate meals:', mealsError);
+      console.error('[rankMeals] Database error:', mealsError);
       return [];
     }
     
     if (!candidateMeals || candidateMeals.length === 0) {
-      console.warn('[rankMeals] No candidate meals found in database');
+      console.warn('[rankMeals] No meals found');
       return [];
     }
     
-    console.log(`[rankMeals] Found ${candidateMeals.length} candidate meals`);
+    // Simple scoring: prefer cuisine match
+    const scored = candidateMeals.map(meal => {
+      const cuisineMatch = meal.cuisine_type === profileData.cuisine_preference ? 100 : 0;
+      const calorieDiff = Math.abs(meal.calories - (remainingMacros.calories / 4));
+      const calorieScore = Math.max(0, 100 - calorieDiff / 10);
+      return {
+        meal,
+        score: cuisineMatch + calorieScore
+      };
+    });
     
-    // Map database meals to Meal type for ranking
-    const meals: Meal[] = candidateMeals.map((dbMeal: any) => ({
-      id: dbMeal.id,
-      name: dbMeal.name,
-      description: dbMeal.description,
-      cuisine_type: dbMeal.cuisine_type || '',
-      meal_slot: dbMeal.meal_slot || '',
-      calories: dbMeal.calories || 0,
-      protein_g: dbMeal.protein_g || 0,
-      carbs_g: dbMeal.carbs_g || 0,
-      fat_g: dbMeal.fat_g || 0,
-      ingredients: dbMeal.ingredients || []
-    }));
+    scored.sort((a, b) => b.score - a.score);
     
-    // Prepare user profile for feature engineering
-    const userProfile: UserProfile = {
-      cuisine_preference: profileData.cuisine_preference || null
-    };
+    // Take top 5
+    const topMeals = scored.slice(0, 5);
     
-    // Try ML ranking, with simple fallback if it fails
-    let rankedMeals: Meal[];
-    
-    try {
-      // Rank meals using the trained model or fallback heuristic
-      const requestedSlot = mealType || 'any';
-      rankedMeals = await rankAndSelectTop5(
-        userProfile,
-        meals,
-        remainingMacros,
-        userId,
-        requestedSlot,
-        supabase
-      );
-      
-      console.log(`[rankMeals] rankAndSelectTop5 returned ${rankedMeals.length} meals`);
-    } catch (error) {
-      // If ML ranking completely fails, fall back to simple cuisine + macro matching
-      console.error('[rankMeals] rankAndSelectTop5 failed, using simple fallback:', error);
-      
-      // Simple fallback: prefer cuisine match, then closest calorie match
-      const scored = meals.map(meal => {
-        const cuisineMatch = meal.cuisine_type === profileData.cuisine_preference ? 100 : 0;
-        const calorieDiff = Math.abs(meal.calories - (remainingMacros.calories / 4)); // divide by 4 meals
-        const calorieScore = Math.max(0, 100 - calorieDiff / 10); // closer = higher score
-        return {
-          meal,
-          score: cuisineMatch + calorieScore
-        };
-      });
-      
-      scored.sort((a, b) => b.score - a.score);
-      rankedMeals = scored.slice(0, 5).map(s => s.meal);
-      console.log(`[rankMeals] Simple fallback returned ${rankedMeals.length} meals`);
-    }
-    
-    // Map ranked Meal objects to MealSuggestion format
-    const mealSuggestions: MealSuggestion[] = rankedMeals.map((meal: Meal) => ({
+    // Convert to MealSuggestion format
+    const suggestions: MealSuggestion[] = topMeals.map(({ meal }) => ({
       meal_type: meal.meal_slot,
       meal_name: meal.name,
-      description: meal.description,
+      description: meal.description || '',
       calories: meal.calories,
       protein_g: meal.protein_g,
       carbs_g: meal.carbs_g,
       fat_g: meal.fat_g,
-      ingredients: meal.ingredients,
-      cuisine_type: meal.cuisine_type
+      ingredients: meal.ingredients || [],
+      cuisine_type: meal.cuisine_type || ''
     }));
     
-    console.log(`[rankMeals] Returning ${mealSuggestions.length} meal suggestions`);
-    return mealSuggestions;
+    console.log(`[rankMeals] SIMPLIFIED VERSION returning ${suggestions.length} suggestions`);
+    return suggestions;
     
   } catch (error) {
-    console.error('[rankMeals] FATAL ERROR:', error);
+    console.error('[rankMeals] SIMPLIFIED VERSION ERROR:', error);
+    console.error('[rankMeals] Error details:', error instanceof Error ? error.message : String(error));
     return [];
   }
 }
