@@ -64,3 +64,8 @@ lib/meal-recommender/venv/
 *.tsbuildinfo
 next-env.d.ts
 DEPLOYMENT_CHECKLIST.md
+/dist/
+.vinext/
+.cloudflare/
+.dev.vars
+.secrets.json

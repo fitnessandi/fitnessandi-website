@@ -10,19 +10,28 @@
     "lint": "eslint",
     "test": "vitest",
     "ml:workout": "cd ml && source venv/bin/activate && uvicorn workout_server:app --host 0.0.0.0 --port 8001 --reload",
-    "ml:food": "cd ml && source venv/bin/activate && uvicorn server:app --host 0.0.0.0 --port 8000 --reload"
+    "ml:food": "cd ml && source venv/bin/activate && uvicorn server:app --host 0.0.0.0 --port 8000 --reload",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@supabase/supabase-js": "2.49.8",
     "@tanstack/react-query": "^5.101.1",
+    "@vinext/cloudflare": "^1.5.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.41.0",
     "lucide-react": "^1.21.0",
     "next": "^16.4.3",
     "onnxruntime-node": "^1.27.0",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
     "tailwind-merge": "^3.6.0",
+    "vinext": "^1.4.9",
+    "vite": "^8.4.4",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
@@ -33,7 +42,10 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
     "@vitest/coverage-v8": "^2.1.9",
+    "cf": "^1.1.0",
     "eslint": "^9",
     "eslint-config-next": "^16.4.3",
     "fast-check": "^3.23.2",
@@ -41,5 +53,6 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^2.1.9"
-  }
+  },
+  "type": "module"
 }
