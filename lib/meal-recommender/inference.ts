@@ -1043,7 +1043,60 @@ export async function rankMeals(
     }
     
     if (!candidateMeals || candidateMeals.length === 0) {
-      console.warn('[rankMeals] No candidate meals found');
+      console.warn(`[rankMeals] No candidate meals found for cuisine: ${profileData.cuisine_preference}`);
+      
+      // Fallback: try without cuisine filter
+      if (profileData.cuisine_preference) {
+        console.log('[rankMeals] Retrying without cuisine filter...');
+        let fallbackQuery = supabase.from('meals').select('*');
+        if (mealType) {
+          fallbackQuery = fallbackQuery.eq('meal_slot', mealType);
+        }
+        const { data: fallbackMeals } = await fallbackQuery;
+        if (fallbackMeals && fallbackMeals.length > 0) {
+          console.log(`[rankMeals] Fallback found ${fallbackMeals.length} meals without cuisine filter`);
+          // Continue with fallback meals
+          const meals: Meal[] = fallbackMeals.map((dbMeal: any) => ({
+            id: dbMeal.id,
+            name: dbMeal.name,
+            description: dbMeal.description,
+            cuisine_type: dbMeal.cuisine_type || '',
+            meal_slot: dbMeal.meal_slot || '',
+            calories: dbMeal.calories || 0,
+            protein_g: dbMeal.protein_g || 0,
+            carbs_g: dbMeal.carbs_g || 0,
+            fat_g: dbMeal.fat_g || 0,
+            ingredients: dbMeal.ingredients || []
+          }));
+          
+          const userProfile: UserProfile = {
+            cuisine_preference: profileData.cuisine_preference || null
+          };
+          
+          const requestedSlot = mealType || 'any';
+          const rankedMeals = await rankAndSelectTop5(
+            userProfile,
+            meals,
+            remainingMacros,
+            userId,
+            requestedSlot,
+            supabase
+          );
+          
+          return rankedMeals.map((meal: Meal) => ({
+            meal_type: meal.meal_slot,
+            meal_name: meal.name,
+            description: meal.description,
+            calories: meal.calories,
+            protein_g: meal.protein_g,
+            carbs_g: meal.carbs_g,
+            fat_g: meal.fat_g,
+            ingredients: meal.ingredients,
+            cuisine_type: meal.cuisine_type
+          }));
+        }
+      }
+      
       return [];
     }
     
