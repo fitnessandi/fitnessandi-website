@@ -1040,6 +1040,12 @@ export async function rankMeals(
       query = query.eq('meal_slot', mealType);
     }
     
+    // HARD FILTER: Only show meals matching user's cuisine preference
+    if (profileData.cuisine_preference) {
+      query = query.eq('cuisine_type', profileData.cuisine_preference);
+      console.log(`[rankMeals] Filtering by cuisine: ${profileData.cuisine_preference}`);
+    }
+    
     // Limit to 10 for now
     query = query.limit(10);
     
