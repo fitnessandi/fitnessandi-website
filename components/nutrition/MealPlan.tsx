@@ -108,6 +108,9 @@ export default function MealPlan({ userId, date, remainingMacros }: MealPlanProp
   const generateMutation = useMutation<MealSuggestion[], Error>({
     mutationFn: async () => {
       const context = getMealPlanContext();
+      console.log('[MealPlan] Generating meal plan with context:', context);
+      console.log('[MealPlan] Remaining macros:', remainingMacros);
+      
       const res = await fetch("/api/nutrition/generate-meal-plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -119,17 +122,33 @@ export default function MealPlan({ userId, date, remainingMacros }: MealPlanProp
           allergies,
         }),
       });
-      if (!res.ok) throw new Error("Failed to generate plan");
+      
+      console.log('[MealPlan] Response status:', res.status);
+      
+      if (!res.ok) {
+        const errorText = await res.text();
+        console.error('[MealPlan] Error response:', errorText);
+        throw new Error("Failed to generate plan");
+      }
+      
       const json = (await res.json()) as { suggestions: MealSuggestion[] };
+      console.log('[MealPlan] Received suggestions:', json.suggestions);
+      
+      if (!json.suggestions || json.suggestions.length === 0) {
+        console.warn('[MealPlan] No suggestions returned from API');
+      }
+      
       return json.suggestions;
     },
     onSuccess: (data) => {
+      console.log('[MealPlan] Successfully set suggestions:', data);
       setSuggestions(data);
       setPlanError(null);
       setLoggedIndices(new Set());
       setRegeneratingIndices(new Set());
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('[MealPlan] Generate mutation error:', error);
       setPlanError("Couldn't generate suggestions — try again");
     },
   });
