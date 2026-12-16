@@ -1,27 +1,38 @@
 """
-workout_server.py — Personalised workout recommendation service.
+workout_server.py — Unified ML service for FitnessAndi.
 
-Generates weekly plans based on:
-  - User profile (goal, weight, height, age, gender, activity level)
-  - Past workout history (logged_sets, workout_logs via Supabase)
-  - Progressive overload (Epley 1RM + RPE-based weight progression)
-  - Nutrition profile (calorie target informs volume/intensity)
+Combines:
+  1. Workout recommendations (POST /workout/recommend)
+  2. Food image classification (POST /analyze)
+  3. Meal ranking (POST /rank-meals)
 
-Endpoint: POST /workout/recommend  { user_id, date }
+Endpoints:
+  - POST /workout/recommend  { user_id, date }
+  - POST /analyze            (multipart/form-data with image file)
+  - POST /rank-meals         { candidates: [...] }
 """
 
+import io
+import json
 import logging
 import os
 import math
+import sys
 import traceback
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 import httpx
-from fastapi import FastAPI, Request
+import torch
+import torch.nn.functional as F
+from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from PIL import Image
 from pydantic import BaseModel, Field
+from torchvision import transforms
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -30,8 +41,65 @@ logger = logging.getLogger(__name__)
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
 
+# ── Paths for food classifier ───────────────────────────────────────────────
+_MODEL_PATH = Path(__file__).parent / "food_classifier.pth"
+_DB_PATH = Path(__file__).parent / "nutrition_db.json"
+
+# ── Lifespan — load food classifier and meal ranker at startup ─────────────
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Load the food classifier, nutrition database, and meal ranker before serving requests."""
+    
+    # --- Load nutrition_db.json -------------------------------------------
+    nutrition_db = None
+    try:
+        with open(_DB_PATH, "r", encoding="utf-8") as fh:
+            nutrition_db = json.load(fh)
+        logger.info("Loaded nutrition database from %s", _DB_PATH)
+        app.state.nutrition_db = nutrition_db
+    except FileNotFoundError:
+        logger.warning("Nutrition database not found: %s (food classification disabled)", _DB_PATH)
+        app.state.nutrition_db = None
+    except json.JSONDecodeError as exc:
+        logger.warning("Nutrition database parse error: %s (food classification disabled)", exc)
+        app.state.nutrition_db = None
+
+    # --- Load food_classifier.pth -----------------------------------------
+    food_model = None
+    if nutrition_db is not None:
+        try:
+            from train import build_model
+            food_model = build_model()
+            state_dict = torch.load(_MODEL_PATH, map_location="cpu", weights_only=True)
+            food_model.load_state_dict(state_dict)
+            food_model.eval()
+            logger.info("Loaded food classifier from %s", _MODEL_PATH)
+            app.state.food_model = food_model
+        except FileNotFoundError:
+            logger.warning("Food classifier not found: %s (food classification disabled)", _MODEL_PATH)
+            app.state.food_model = None
+        except Exception as exc:
+            logger.warning("Food classifier load error: %s (food classification disabled)", exc)
+            app.state.food_model = None
+    else:
+        app.state.food_model = None
+
+    # --- Load meal ranker (LightGBM) --------------------------------------
+    try:
+        from meal_recommender.rank_meals import get_ranker
+        meal_ranker = get_ranker()
+        logger.info("Loaded meal ranker successfully")
+        app.state.meal_ranker = meal_ranker
+    except Exception as exc:
+        logger.warning("Failed to load meal ranker: %s (meal ranking disabled)", exc)
+        app.state.meal_ranker = None
+
+    yield  # server is running
+
+    # Cleanup (none required)
+
 # ── App ───────────────────────────────────────────────────────────────────
-app = FastAPI(title="Workout Recommendation Service")
+app = FastAPI(title="FitnessAndi ML Service", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -39,6 +107,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Food classification constants ──────────────────────────────────────────
+_IMAGENET_MEAN = [0.485, 0.456, 0.406]
+_IMAGENET_STD = [0.229, 0.224, 0.225]
+
+_inference_transform = transforms.Compose([
+    transforms.Resize(256),
+    transforms.CenterCrop(224),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=_IMAGENET_MEAN, std=_IMAGENET_STD),
+])
+
+_ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+_MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
 
 # ── Request / Response models ─────────────────────────────────────────────
 
@@ -534,12 +616,29 @@ async def build_day_recommendation(
 
 @app.get("/")
 async def root():
-    return {"status": "ok", "service": "workout_recommendation"}
+    return {
+        "status": "ok",
+        "service": "fitnessandi_ml",
+        "endpoints": {
+            "workout": "/workout/recommend",
+            "food_analysis": "/analyze",
+            "meal_ranking": "/rank-meals",
+        }
+    }
 
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy", "service": "workout_recommendation", "version": "2.0.0"}
+    return {
+        "status": "healthy",
+        "service": "fitnessandi_ml",
+        "version": "3.0.0",
+        "features": {
+            "workout_recommendations": True,
+            "food_classification": app.state.food_model is not None,
+            "meal_ranking": app.state.meal_ranker is not None,
+        }
+    }
 
 
 @app.post("/workout/recommend")
@@ -579,25 +678,132 @@ if __name__ == "__main__":
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# Meal Ranking Endpoint
+# Food Image Classification Endpoint
 # ══════════════════════════════════════════════════════════════════════════
 
-# Global ranker instance (lazy-loaded)
-_meal_ranker = None
+@app.post("/analyze")
+async def analyze(request: Request, file: UploadFile = File(...)):
+    """
+    Accept a food image, run the classifier, and return macro estimates.
 
-def get_meal_ranker():
-    """Lazy-load meal ranker to avoid crashing server on startup if model fails"""
-    global _meal_ranker
-    if _meal_ranker is None:
-        try:
-            from meal_recommender.rank_meals import get_ranker
-            _meal_ranker = get_ranker()
-            logger.info("Meal ranker loaded successfully")
-        except Exception as e:
-            logger.error(f"Failed to load meal ranker: {e}")
-            _meal_ranker = False  # Mark as failed
-    return _meal_ranker if _meal_ranker is not False else None
+    Validations:
+      - MIME type must be image/jpeg, image/png, or image/webp.
+      - File size must not exceed 10 MB.
 
+    Returns:
+      - food, confidence (percentage string, 2 dp), top3, macros
+      - low_confidence: true only when top-1 score < 0.50
+
+    Errors:
+      - HTTP 422 for invalid size/type or missing category
+      - HTTP 500 with logged stack trace for unexpected errors
+      - HTTP 503 if food classifier not loaded
+    """
+    # Check if food classifier is available
+    if request.app.state.food_model is None or request.app.state.nutrition_db is None:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Food classifier not available"}
+        )
+
+    # --- MIME type validation ------------------------------------------------
+    if file.content_type not in _ALLOWED_MIME_TYPES:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": f"Rejected: unsupported file type {file.content_type}"},
+        )
+
+    # --- Read file bytes and size validation ---------------------------------
+    image_bytes = await file.read()
+    if len(image_bytes) > _MAX_FILE_BYTES:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "Rejected: file size exceeds 10 MB"},
+        )
+
+    # --- Inference pipeline --------------------------------------------------
+    try:
+        # Step 1: decode image bytes → PIL Image (RGB) → apply transform → tensor
+        pil_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        tensor = _inference_transform(pil_image)      # (3, 224, 224)
+        tensor = tensor.unsqueeze(0)                  # (1, 3, 224, 224)
+
+        model = request.app.state.food_model
+        nutrition_db = request.app.state.nutrition_db
+
+        # Step 2: forward pass → softmax probabilities
+        with torch.no_grad():
+            logits = model(tensor)                    # (1, 101)
+        probs = F.softmax(logits, dim=1).squeeze(0)   # (101,)
+
+        # Step 3: top-3 indices and scores
+        top3_scores, top3_indices = torch.topk(probs, 3)
+
+        # Step 4: map indices to Food-101 class names
+        class_names = sorted(nutrition_db.keys())
+
+        top1_idx = top3_indices[0].item()
+        top1_score = top3_scores[0].item()
+        top1_label = class_names[top1_idx]
+
+        # Step 5: look up top-1 label in nutrition_db
+        if top1_label not in nutrition_db:
+            return JSONResponse(
+                status_code=422,
+                content={"detail": f"Unrecognized category: {top1_label}"},
+            )
+
+        entry = nutrition_db[top1_label]
+        serving_size = entry["serving_size"]
+
+        # Step 6: scale per-100 g macros by serving_size / 100
+        def scale(value):
+            if value is None:
+                return None
+            return round(value * serving_size / 100, 2)
+
+        macros = {
+            "calories":  scale(entry["calories"]),
+            "protein_g": scale(entry["protein_g"]),
+            "carbs_g":   scale(entry["carbs_g"]),
+            "fat_g":     scale(entry["fat_g"]),
+            "fiber_g":   scale(entry["fiber_g"]),
+        }
+
+        # Step 7: build top3 list with confidence as percentage strings
+        top3 = []
+        for score, idx in zip(top3_scores.tolist(), top3_indices.tolist()):
+            top3.append({
+                "name":       class_names[idx],
+                "confidence": f"{score * 100:.2f}",
+            })
+
+        # Step 8: assemble response
+        response_body = {
+            "food":       top1_label,
+            "confidence": f"{top1_score * 100:.2f}",
+            "top3":       top3,
+            "macros":     macros,
+        }
+
+        # Include low_confidence only when top-1 score is below 0.50
+        if top1_score < 0.50:
+            response_body["low_confidence"] = True
+
+        return JSONResponse(status_code=200, content=response_body)
+
+    except Exception:
+        # Log full stack trace and return a generic 500
+        logger.error("Unexpected error during /analyze:\n%s", traceback.format_exc())
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error"},
+        )
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# Meal Ranking Endpoint
+# ══════════════════════════════════════════════════════════════════════════
 
 @app.post("/rank-meals")
 async def rank_meals(request: Request):
@@ -634,8 +840,8 @@ async def rank_meals(request: Request):
     Returns meals sorted by score (descending)
     """
     try:
-        # Lazy-load meal ranker
-        meal_ranker = get_meal_ranker()
+        # Check if ranker is loaded
+        meal_ranker = request.app.state.meal_ranker
         
         if meal_ranker is None:
             return JSONResponse(

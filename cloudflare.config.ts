@@ -21,7 +21,7 @@ export default defineConfig({
       USDA_API_KEY: bindings.text("nJ5Qgj72gbmFRwQRppiv5lgJjjS4g7A5RqOs9ZTe"),
       GROQ_API_KEY: bindings.secret(),
       // ML Service
-      NEXT_PUBLIC_ML_SERVICE_URL: bindings.text("https://fitnessandi-production.up.railway.app"),
+      NEXT_PUBLIC_ML_SERVICE_URL: bindings.text("https://fitnessandi-website-production.up.railway.app"),
       MODEL_TYPE: bindings.text("goal_based"),
     },
   }),
