@@ -1020,20 +1020,17 @@ export async function rankMeals(
     
     // Fetch candidate meals from meals table
     // Filter by meal_slot if mealType is specified
-    // Filter by cuisine_type if user has a cuisine preference
     let query = supabase
       .from('meals')
       .select('*');
     
     if (mealType) {
       query = query.eq('meal_slot', mealType);
+      console.log(`[rankMeals] Filtering by meal_slot: ${mealType}`);
     }
     
-    // HARD FILTER: Only show meals matching user's cuisine preference if set
-    if (profileData.cuisine_preference) {
-      query = query.eq('cuisine_type', profileData.cuisine_preference);
-      console.log(`[rankMeals] Filtering meals by cuisine: ${profileData.cuisine_preference}`);
-    }
+    // NOTE: We fetch all meals and let the ranking algorithm handle cuisine preference
+    // This provides better fallback behavior when specific cuisine has limited options
     
     const { data: candidateMeals, error: mealsError } = await query;
     
@@ -1043,64 +1040,16 @@ export async function rankMeals(
     }
     
     if (!candidateMeals || candidateMeals.length === 0) {
-      console.warn(`[rankMeals] No candidate meals found for cuisine: ${profileData.cuisine_preference}`);
-      
-      // Fallback: try without cuisine filter
-      if (profileData.cuisine_preference) {
-        console.log('[rankMeals] Retrying without cuisine filter...');
-        let fallbackQuery = supabase.from('meals').select('*');
-        if (mealType) {
-          fallbackQuery = fallbackQuery.eq('meal_slot', mealType);
-        }
-        const { data: fallbackMeals } = await fallbackQuery;
-        if (fallbackMeals && fallbackMeals.length > 0) {
-          console.log(`[rankMeals] Fallback found ${fallbackMeals.length} meals without cuisine filter`);
-          // Continue with fallback meals
-          const meals: Meal[] = fallbackMeals.map((dbMeal: any) => ({
-            id: dbMeal.id,
-            name: dbMeal.name,
-            description: dbMeal.description,
-            cuisine_type: dbMeal.cuisine_type || '',
-            meal_slot: dbMeal.meal_slot || '',
-            calories: dbMeal.calories || 0,
-            protein_g: dbMeal.protein_g || 0,
-            carbs_g: dbMeal.carbs_g || 0,
-            fat_g: dbMeal.fat_g || 0,
-            ingredients: dbMeal.ingredients || []
-          }));
-          
-          const userProfile: UserProfile = {
-            cuisine_preference: profileData.cuisine_preference || null
-          };
-          
-          const requestedSlot = mealType || 'any';
-          const rankedMeals = await rankAndSelectTop5(
-            userProfile,
-            meals,
-            remainingMacros,
-            userId,
-            requestedSlot,
-            supabase
-          );
-          
-          return rankedMeals.map((meal: Meal) => ({
-            meal_type: meal.meal_slot,
-            meal_name: meal.name,
-            description: meal.description,
-            calories: meal.calories,
-            protein_g: meal.protein_g,
-            carbs_g: meal.carbs_g,
-            fat_g: meal.fat_g,
-            ingredients: meal.ingredients,
-            cuisine_type: meal.cuisine_type
-          }));
-        }
-      }
-      
+      console.warn('[rankMeals] No candidate meals found in database');
       return [];
     }
     
     console.log(`[rankMeals] Found ${candidateMeals.length} candidate meals`);
+    
+    // If user has cuisine preference, log it for ranking algorithm
+    if (profileData.cuisine_preference) {
+      console.log(`[rankMeals] User prefers cuisine: ${profileData.cuisine_preference} (will rank higher)`);
+    }
     
     // Map database meals to Meal type for ranking
     const meals: Meal[] = candidateMeals.map((dbMeal: any) => ({
