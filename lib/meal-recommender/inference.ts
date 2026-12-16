@@ -1026,16 +1026,12 @@ export async function rankMeals(
 ): Promise<MealSuggestion[]> {
   try {
     console.log(`[rankMeals] Starting meal ranking for user ${userId}, meal type: ${mealType || 'any'}`);
-    console.log(`[rankMeals] Full profile data:`, profileData);
-    console.log(`[rankMeals] Profile cuisine_preference:`, profileData.cuisine_preference);
-    console.log(`[rankMeals] Profile has cuisine_preference key:`, 'cuisine_preference' in profileData);
     
     // Import Supabase client
     const { createServerClient } = await import('@/lib/supabase/server');
     const supabase = createServerClient();
     
     // Fetch candidate meals from meals table
-    // Filter by meal_slot if mealType is specified
     let query = supabase
       .from('meals')
       .select('*');
@@ -1044,9 +1040,6 @@ export async function rankMeals(
       query = query.eq('meal_slot', mealType);
       console.log(`[rankMeals] Filtering by meal_slot: ${mealType}`);
     }
-    
-    // NOTE: We fetch all meals and let the ranking algorithm handle cuisine preference
-    // This provides better fallback behavior when specific cuisine has limited options
     
     const { data: candidateMeals, error: mealsError } = await query;
     
@@ -1061,11 +1054,6 @@ export async function rankMeals(
     }
     
     console.log(`[rankMeals] Found ${candidateMeals.length} candidate meals`);
-    
-    // If user has cuisine preference, log it for ranking algorithm
-    if (profileData.cuisine_preference) {
-      console.log(`[rankMeals] User prefers cuisine: ${profileData.cuisine_preference} (will rank higher)`);
-    }
     
     // Map database meals to Meal type for ranking
     const meals: Meal[] = candidateMeals.map((dbMeal: any) => ({
@@ -1086,21 +1074,63 @@ export async function rankMeals(
       cuisine_preference: profileData.cuisine_preference || null
     };
     
-    // Rank meals using the trained model or fallback heuristic
-    const requestedSlot = mealType || 'any';
-    const rankedMeals = await rankAndSelectTop5(
-      userProfile,
-      meals,
-      remainingMacros,
-      userId,
-      requestedSlot,
-      supabase
-    );
+    // Try ML ranking, with simple fallback if it fails
+    let rankedMeals: Meal[];
+    
+    try {
+      // Rank meals using the trained model or fallback heuristic
+      const requestedSlot = mealType || 'any';
+      rankedMeals = await rankAndSelectTop5(
+        userProfile,
+        meals,
+        remainingMacros,
+        userId,
+        requestedSlot,
+        supabase
+      );
+      
+      console.log(`[rankMeals] rankAndSelectTop5 returned ${rankedMeals.length} meals`);
+    } catch (error) {
+      // If ML ranking completely fails, fall back to simple cuisine + macro matching
+      console.error('[rankMeals] rankAndSelectTop5 failed, using simple fallback:', error);
+      
+      // Simple fallback: prefer cuisine match, then closest calorie match
+      const scored = meals.map(meal => {
+        const cuisineMatch = meal.cuisine_type === profileData.cuisine_preference ? 100 : 0;
+        const calorieDiff = Math.abs(meal.calories - (remainingMacros.calories / 4)); // divide by 4 meals
+        const calorieScore = Math.max(0, 100 - calorieDiff / 10); // closer = higher score
+        return {
+          meal,
+          score: cuisineMatch + calorieScore
+        };
+      });
+      
+      scored.sort((a, b) => b.score - a.score);
+      rankedMeals = scored.slice(0, 5).map(s => s.meal);
+      console.log(`[rankMeals] Simple fallback returned ${rankedMeals.length} meals`);
+    }
     
     // Map ranked Meal objects to MealSuggestion format
     const mealSuggestions: MealSuggestion[] = rankedMeals.map((meal: Meal) => ({
       meal_type: meal.meal_slot,
       meal_name: meal.name,
+      description: meal.description,
+      calories: meal.calories,
+      protein_g: meal.protein_g,
+      carbs_g: meal.carbs_g,
+      fat_g: meal.fat_g,
+      ingredients: meal.ingredients,
+      cuisine_type: meal.cuisine_type
+    }));
+    
+    console.log(`[rankMeals] Returning ${mealSuggestions.length} meal suggestions`);
+    return mealSuggestions;
+    
+  } catch (error) {
+    console.error('[rankMeals] FATAL ERROR:', error);
+    return [];
+  }
+}
       description: meal.description || '',
       items: meal.ingredients || [],
       calories: Math.round(meal.calories),
