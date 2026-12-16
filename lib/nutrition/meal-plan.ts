@@ -110,18 +110,73 @@ export async function generateMealPlanForUser(
   
   for (const mealType of mealTypesToRecommend) {
     console.log(`[generateMealPlanForUser] Calling rankMeals for ${mealType}...`);
-    const recommendations = await rankMeals(userId, mealType, profile, remaining);
-    console.log(`[generateMealPlanForUser] rankMeals returned ${recommendations.length} suggestions for ${mealType}`);
     
-    // Take a random meal from the top recommendations for variety
-    if (recommendations.length > 0) {
-      // Randomly select from top 3 (or all if less than 3)
-      const poolSize = Math.min(3, recommendations.length);
-      const randomIndex = Math.floor(Math.random() * poolSize);
-      allRecommendations.push(recommendations[randomIndex]);
-      console.log(`[generateMealPlanForUser] Selected 1 recommendation for ${mealType}`);
-    } else {
-      console.warn(`[generateMealPlanForUser] No recommendations returned for ${mealType}`);
+    try {
+      const recommendations = await rankMeals(userId, mealType, profile, remaining);
+      console.log(`[generateMealPlanForUser] rankMeals returned ${recommendations.length} suggestions for ${mealType}`);
+      
+      // Take a random meal from the top recommendations for variety
+      if (recommendations.length > 0) {
+        // Randomly select from top 3 (or all if less than 3)
+        const poolSize = Math.min(3, recommendations.length);
+        const randomIndex = Math.floor(Math.random() * poolSize);
+        allRecommendations.push(recommendations[randomIndex]);
+        console.log(`[generateMealPlanForUser] Selected 1 recommendation for ${mealType}`);
+      } else {
+        console.warn(`[generateMealPlanForUser] No recommendations returned for ${mealType}, fetching fallback...`);
+        
+        // Emergency fallback: just grab any meal of this type from DB
+        const { data: fallbackMeals } = await supabase
+          .from('meals')
+          .select('*')
+          .eq('meal_slot', mealType)
+          .limit(1);
+        
+        if (fallbackMeals && fallbackMeals.length > 0) {
+          const meal = fallbackMeals[0];
+          allRecommendations.push({
+            meal_type: meal.meal_slot,
+            meal_name: meal.name,
+            description: meal.description,
+            calories: meal.calories,
+            protein_g: meal.protein_g,
+            carbs_g: meal.carbs_g,
+            fat_g: meal.fat_g,
+            ingredients: meal.ingredients || [],
+            cuisine_type: meal.cuisine_type
+          });
+          console.log(`[generateMealPlanForUser] Added emergency fallback meal for ${mealType}`);
+        }
+      }
+    } catch (error) {
+      console.error(`[generateMealPlanForUser] Error calling rankMeals for ${mealType}:`, error);
+      
+      // Emergency fallback on any error
+      try {
+        const { data: fallbackMeals } = await supabase
+          .from('meals')
+          .select('*')
+          .eq('meal_slot', mealType)
+          .limit(1);
+        
+        if (fallbackMeals && fallbackMeals.length > 0) {
+          const meal = fallbackMeals[0];
+          allRecommendations.push({
+            meal_type: meal.meal_slot,
+            meal_name: meal.name,
+            description: meal.description,
+            calories: meal.calories,
+            protein_g: meal.protein_g,
+            carbs_g: meal.carbs_g,
+            fat_g: meal.fat_g,
+            ingredients: meal.ingredients || [],
+            cuisine_type: meal.cuisine_type
+          });
+          console.log(`[generateMealPlanForUser] Added emergency fallback after error for ${mealType}`);
+        }
+      } catch (fallbackError) {
+        console.error(`[generateMealPlanForUser] Even fallback failed for ${mealType}:`, fallbackError);
+      }
     }
   }
   
