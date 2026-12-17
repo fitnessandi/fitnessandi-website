@@ -263,7 +263,11 @@ async def fetch_recent_logged_sets(user_id: str, days_back: int = 28) -> List[Di
 async def fetch_exercises_by_muscle(muscle_group: str, limit: int = 10) -> List[Dict]:
     """Pull real exercises from the DB for a given muscle group."""
     if not SUPABASE_URL or not SUPABASE_KEY:
+        logger.error(f"Missing Supabase credentials - URL: {bool(SUPABASE_URL)}, KEY: {bool(SUPABASE_KEY)}")
         return []
+    
+    logger.info(f"Fetching exercises for muscle_group='{muscle_group}', limit={limit}")
+    
     url = (
         f"{SUPABASE_URL}/rest/v1/exercises"
         f"?muscle_group=eq.{muscle_group}&limit={limit}"
@@ -272,10 +276,16 @@ async def fetch_exercises_by_muscle(muscle_group: str, limit: int = 10) -> List[
     try:
         async with httpx.AsyncClient(timeout=5) as client:
             r = await client.get(url, headers=_sb_headers())
+            logger.info(f"Exercises query status: {r.status_code}")
             if r.status_code == 200:
-                return r.json()
+                data = r.json()
+                logger.info(f"Found {len(data)} exercises for {muscle_group}")
+                return data
+            else:
+                logger.warning(f"Non-200 status for {muscle_group}: {r.status_code}, response: {r.text[:200]}")
+                return []
     except Exception as e:
-        logger.warning(f"Could not fetch exercises for {muscle_group}: {e}")
+        logger.error(f"Exception fetching exercises for {muscle_group}: {e}")
     return []
 
 
