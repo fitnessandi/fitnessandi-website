@@ -466,6 +466,9 @@ export default function ProfilePage() {
     router.push("/");
   };
 
+  // Generate avatar from firstName and lastName
+  const displayAvatar = avatar || (firstName && lastName ? `${firstName[0]}${lastName[0]}`.toUpperCase() : "U");
+
   // Computed
   const bmiVal = bmi || (() => {
     if (!weightKg || !heightCm) return 0;
@@ -503,7 +506,7 @@ export default function ProfilePage() {
                 <div className="flex items-end justify-between -mt-8 mb-3">
                   <motion.div whileHover={{ scale: 1.05 }} onClick={() => setEditOpen(true)}
                     className="w-16 h-16 rounded-full bg-[var(--color-primary-light)] border-4 border-[var(--color-surface)] flex items-center justify-center cursor-pointer shadow-lg">
-                    <span className="font-heading text-[1.375rem] text-[var(--color-primary)]">{avatar || "U"}</span>
+                    <span className="font-heading text-[1.375rem] text-[var(--color-primary)]">{displayAvatar}</span>
                   </motion.div>
                   <button onClick={() => setEditOpen(true)}
                     className="h-8 px-3 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] font-caption text-[10px] font-light text-[var(--color-primary)]">
@@ -525,7 +528,6 @@ export default function ProfilePage() {
                       {level}
                     </span>
                   )}
-                  <span className="font-caption text-[9px] font-light text-[var(--color-text-3)]">Member since Jan 2026</span>
                 </div>
               </div>
             </div>
@@ -534,11 +536,10 @@ export default function ProfilePage() {
 
         {/* ── Stats row ── */}
         <ScrollReveal delay={0.04}>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <StatTile val={`${workoutStreak}d`} label="Workout streak" color="#3B82F6"/>
-            <StatTile val="48" label="Total workouts" color="var(--color-text-1)"/>
-            <StatTile val="2.8kg" label="Weight lost" color="#4ADE80"/>
-            <StatTile val={`${totalStreak}d`} label="All streaks" color="#F59E0B"/>
+            <StatTile val={`${nutritionStreak}d`} label="Nutrition streak" color="#4ADE80"/>
+            <StatTile val={`${totalStreak}d`} label="Total streaks" color="#F59E0B"/>
           </div>
         </ScrollReveal>
 
@@ -605,7 +606,7 @@ export default function ProfilePage() {
           const currentGoalKey = goal.toLowerCase().includes('loss') || goal.toLowerCase().includes('lose') ? 'lose' : goal.toLowerCase().includes('gain') || goal.toLowerCase().includes('muscle') ? 'gain' : 'maintain';
           const scenarios = [
             { key: 'lose',     label: 'Lose Weight',     kcal: lose.target_calories,     color: '#F87171', desc: '500 kcal deficit' },
-            { key: 'maintain', label: 'Maintain Weight', kcal: maintain.target_calories, color: '#4ADE80', desc: 'TDEE' },
+            { key: 'maintain', label: 'Maintain Weight', kcal: maintain.target_calories, color: '#4ADE80', desc: 'Maintenance calories' },
             { key: 'gain',     label: 'Gain / Bulk',     kcal: gain.target_calories,     color: '#60A5FA', desc: '300 kcal surplus' },
           ];
           return (
@@ -632,9 +633,6 @@ export default function ProfilePage() {
                       );
                     })}
                   </div>
-                  <p className="font-caption text-[9px] font-light text-[var(--color-text-3)] mt-3 text-center">
-                    Based on your body metrics · Update goal in Edit Profile
-                  </p>
                 </div>
               </GlowCard>
             </ScrollReveal>
@@ -721,8 +719,6 @@ export default function ProfilePage() {
                 {[
                   { label: "Primary goal",  val: goalLabel[goal] || goal || "Not set" },
                   { label: "Fitness level", val: level || "Not set" },
-                  { label: "Goal weight",   val: "75.0 kg" },
-                  { label: "Weekly target", val: "4–5 workouts" },
                 ].map(row => (
                   <div key={row.label} className="flex items-center justify-between py-2.5 border-b border-[var(--color-border)] last:border-0">
                     <span className="font-body text-[12px] text-[var(--color-text-2)]">{row.label}</span>
@@ -801,9 +797,6 @@ export default function ProfilePage() {
                 {[
                   { label: "Preferences",    icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="2" stroke="var(--color-text-2)" strokeWidth="1.25"/><path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M3.05 3.05l1.06 1.06M9.89 9.89l1.06 1.06M3.05 10.95l1.06-1.06M9.89 4.11l1.06-1.06" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinecap="round"/></svg>, val: "Diet, Health & Goal", action: () => setPrefsOpen(true) },
                   { label: "WhatsApp Alerts", icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5a3.5 3.5 0 013.5 3.5v2.5l1 1.5H2.5l1-1.5V5A3.5 3.5 0 017 1.5z" stroke="var(--color-text-2)" strokeWidth="1.25"/><path d="M5.5 11a1.5 1.5 0 003 0" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinecap="round"/></svg>, val: whatsappOptIn ? "On" : "Off", action: () => setWhatsappOpen(true) },
-                  { label: "Units",          icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2v10M2 4.5h2.5M2 8h4M2 11.5h2" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinecap="round"/></svg>, val: "Metric" },
-                  { label: "Connected Apps", icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1.5" y="4" width="4.5" height="4.5" rx="1.25" stroke="var(--color-text-2)" strokeWidth="1.25"/><rect x="8" y="4" width="4.5" height="4.5" rx="1.25" stroke="var(--color-text-2)" strokeWidth="1.25"/><path d="M6 6.5h2" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinecap="round"/></svg>, val: "0 linked" },
-                  { label: "Data & Privacy", icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L12 3.5V7c0 2.5-2 4.5-5 5.5C4 12.5 2 10.5 2 7V3.5L7 1.5z" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinejoin="round"/></svg>, val: "" },
                 ].map((item, i) => (
                   <button key={item.label} onClick={(item as any).action}
                     className={`flex items-center gap-3 w-full px-4 py-3.5 text-left ${i > 0 ? "border-t border-[var(--color-border)]" : ""}`}>
@@ -814,25 +807,6 @@ export default function ProfilePage() {
                     {item.val && <span className="font-caption text-[10px] font-light text-[var(--color-text-3)]">{item.val}</span>}
                     <svg width="6" height="10" viewBox="0 0 6 10" fill="none"><path d="M1 1l4 4-4 4" stroke="var(--color-text-4)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
                   </button>
-                ))}
-              </div>
-            </GlowCard>
-
-            {/* Support */}
-            <p className="font-heading text-[.75rem] text-[var(--color-text-3)] tracking-widest uppercase mt-1">SUPPORT</p>
-            <GlowCard glowColor="37,99,235">
-              <div className="overflow-hidden rounded-[18px]">
-                {[
-                  { label: "Help Center",  icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="var(--color-text-2)" strokeWidth="1.25"/><path d="M5.5 5.5a1.75 1.75 0 013.4.6C9 7.5 7 8 7 9M7 10.5v.5" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinecap="round"/></svg> },
-                  { label: "Rate FitnessAndi", icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5l1.3 3.5H12L9 7.2l1.1 3.6L7 9l-3.1 1.8L5 7.2 2 5h3.7L7 1.5z" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinejoin="round"/></svg> },
-                ].map((item, i) => (
-                  <div key={item.label} className={`flex items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-[var(--color-border)]" : ""}`}>
-                    <div className="w-8 h-8 rounded-[8px] bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-center flex-shrink-0">
-                      {item.icon}
-                    </div>
-                    <span className="font-body text-[13px] text-[var(--color-text-1)] flex-1">{item.label}</span>
-                    <svg width="6" height="10" viewBox="0 0 6 10" fill="none"><path d="M1 1l4 4-4 4" stroke="var(--color-text-4)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  </div>
                 ))}
               </div>
             </GlowCard>

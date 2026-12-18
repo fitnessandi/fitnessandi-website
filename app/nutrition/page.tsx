@@ -145,7 +145,7 @@ function DateNavigator({
           {formatDate(date)}
         </span>
         {isToday && (
-          <span className="font-caption text-[9px] font-light text-[#2563EB] bg-[#EEF4FF] border border-[#BFDBFE] px-2 py-0.5 rounded-full">
+          <span className="font-caption text-[9px] font-light text-[var(--color-text-3)] bg-[var(--color-surface-2)] border border-[var(--color-border)] px-2 py-0.5 rounded-full">
             Today
           </span>
         )}
@@ -312,25 +312,6 @@ function NutritionDashboard() {
       {/* ── Page header ─────────────────────────────────────────────────── */}
       <PageHeader
         title="NUTRITION"
-        subtitle={formatDate(date)}
-        action={
-          <ClickSpark color="#2563EB">
-            <button
-              onClick={() => handleLogMeal('snack')}
-              className="w-8 h-8 rounded-[8px] bg-[#2563EB] flex items-center justify-center hover:opacity-90 transition-opacity"
-              aria-label="Log meal"
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path
-                  d="M7 2v10M2 7h10"
-                  stroke="white"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </ClickSpark>
-        }
       />
 
       {/* ── Date navigator ──────────────────────────────────────────────── */}
@@ -459,9 +440,6 @@ function NutritionDashboard() {
                 <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide">
                   WATER
                 </p>
-                <span className="font-caption text-[10px] font-light text-[#60A5FA] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-full">
-                  Target: {targetWaterMl} ml
-                </span>
               </div>
               {isLoading ? (
                 <WaterSkeleton />
@@ -489,9 +467,6 @@ function NutritionDashboard() {
                 <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide">
                   ANDI MEAL PLAN
                 </p>
-                <span className="font-caption text-[9px] font-light text-[#F59E0B] bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 rounded-full">
-                  AI-powered
-                </span>
               </div>
               {isLoading ? (
                 <MealPlanSkeleton />

@@ -51,7 +51,10 @@ const NAV = [
 
 export default function SideNav() {
   const pathname = usePathname();
-  const { avatar, firstName, isDark, toggleDark } = useUserStore();
+  const { avatar, firstName, lastName, isDark, toggleDark } = useUserStore();
+  
+  // Generate avatar from firstName and lastName
+  const displayAvatar = avatar || (firstName && lastName ? `${firstName[0]}${lastName[0]}`.toUpperCase() : "U");
 
   return (
     <aside className="hidden lg:flex flex-col w-60 xl:w-64 flex-shrink-0 bg-[var(--color-surface)] border-r border-[var(--color-border)] h-full sticky top-0 transition-colors duration-300">
@@ -125,7 +128,7 @@ export default function SideNav() {
       <div className="px-4 py-4 border-t border-[var(--color-border)]">
         <Link href="/profile" className="flex items-center gap-3 group">
           <div className="w-8 h-8 rounded-full bg-[var(--color-primary-light)] border border-[var(--color-primary)] flex items-center justify-center">
-            <span className="font-heading text-[11px] text-[var(--color-primary)]">{avatar || "U"}</span>
+            <span className="font-heading text-[11px] text-[var(--color-primary)]">{displayAvatar}</span>
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-body font-bold text-[12px] text-[var(--color-text-1)] truncate transition-colors">{firstName || "Profile"}</p>

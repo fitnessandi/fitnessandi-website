@@ -44,6 +44,7 @@ interface UserState {
   logout: () => void;
   toggleDark: () => void;
   computeBmi: () => void;
+  resetStreaks?: () => void;
 }
 
 function initials(first: string, last: string) {
@@ -73,9 +74,9 @@ export const useUserStore = create<UserState>()(
       age: 0,
       gender: "Male",
       isLoggedIn: false,
-      workoutStreak: 14,
-      nutritionStreak: 9,
-      waterStreak: 6,
+      workoutStreak: 0,
+      nutritionStreak: 0,
+      waterStreak: 0,
       stepsToday: 6843,
       stepsGoal: 10000,
       heartRate: 72,
@@ -93,7 +94,7 @@ export const useUserStore = create<UserState>()(
       phoneNumber: "",
       whatsappOptIn: false,
       hasSeenWhatsappPrompt: false,
-      isDark: false,
+      isDark: true,
       setUser: (data) => set((s) => ({ ...s, ...data })),
       login: (firstName, lastName, email) =>
         set({
@@ -118,6 +119,8 @@ export const useUserStore = create<UserState>()(
         const { weightKg, heightCm } = get();
         set(calcBmi(weightKg, heightCm));
       },
+      // Temporary: reset streaks to 0
+      resetStreaks: () => set({ workoutStreak: 0, nutritionStreak: 0, waterStreak: 0 }),
     }),
     { name: "fitnessandi-user" }
   )

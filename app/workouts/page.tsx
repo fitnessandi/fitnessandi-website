@@ -72,7 +72,7 @@ function DateNavigator({
           {formatDate(date)}
         </span>
         {isToday && (
-          <span className="font-caption text-[9px] font-light text-[#2563EB] bg-[#EEF4FF] border border-[#BFDBFE] px-2 py-0.5 rounded-full">
+          <span className="font-caption text-[9px] font-light text-[var(--color-text-3)] bg-[var(--color-surface-2)] border border-[var(--color-border)] px-2 py-0.5 rounded-full">
             Today
           </span>
         )}
