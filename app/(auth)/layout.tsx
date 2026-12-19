@@ -27,45 +27,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
           {/* Main headline */}
           <div className="my-auto">
-            <h2 className="font-heading text-[2.75rem] xl:text-[3.25rem] text-white leading-[1.1] tracking-wide mb-6">
+            <h2 className="font-heading text-[2.75rem] xl:text-[3.25rem] text-white leading-[1.1] tracking-wide">
               YOUR FITNESS<br/>
               <span className="text-[#2563EB]">OPERATING</span><br/>
               SYSTEM
             </h2>
-            <p className="font-body text-[14px] text-white/50 leading-relaxed max-w-xs">
-              AI-powered coaching, intelligent nutrition tracking, and personalised workouts — all in one place.
-            </p>
-
-            {/* Social proof dots */}
-            <div className="flex items-center gap-3 mt-8">
-              <div className="flex -space-x-2">
-                {["#2563EB","#22C55E","#F59E0B","#EF4444"].map((c, i) => (
-                  <div key={i} className="w-7 h-7 rounded-full border-2 border-[#0A1628] flex items-center justify-center" style={{ background: c }}>
-                    <span className="font-heading text-[9px] text-white">{["AR","PK","SM","VR"][i]}</span>
-                  </div>
-                ))}
-              </div>
-              <div>
-                <p className="font-body font-bold text-[12px] text-white">2,400+ athletes</p>
-                <p className="font-caption text-[10px] font-light text-white/40">already transforming</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Feature list */}
-          <div className="mt-auto flex flex-col gap-3 mb-2">
-            {[
-              "AI meal photo recognition & calorie estimation",
-              "Personalised workout programs",
-              "Real-time progress analytics",
-            ].map((f, i) => (
-              <div key={i} className="flex items-start gap-2.5">
-                <div className="w-4 h-4 rounded-full bg-[#2563EB]/20 border border-[#2563EB]/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#2563EB" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                </div>
-                <p className="font-caption text-[11px] font-light text-white/50">{f}</p>
-              </div>
-            ))}
           </div>
         </Grainient>
 

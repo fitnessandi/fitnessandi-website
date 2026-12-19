@@ -45,7 +45,7 @@ function DashboardContent() {
       const res = await fetch(`/api/nutrition/daily-summary?userId=${email}&date=${today}`);
       if (!res.ok) return [];
       const data = await res.json();
-      return data.meals || [];
+      return data.mealLogs || [];
     },
     enabled: !!email,
     refetchInterval: 30000, // Refetch every 30 seconds

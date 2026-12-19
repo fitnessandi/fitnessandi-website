@@ -101,30 +101,6 @@ export default function SideNav() {
         })}
       </nav>
 
-      {/* Dark mode toggle */}
-      <div className="px-4 py-2 border-t border-[var(--color-border)]">
-        <button
-          onClick={toggleDark}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] hover:bg-[var(--color-surface-2)] transition-colors group"
-        >
-          <motion.span animate={{ rotate: isDark ? 0 : 15 }} transition={{ duration: 0.4, ease: "easeInOut" }}>
-            {isDark ? (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <circle cx="10" cy="10" r="3.5" stroke="#FCD34D" strokeWidth="1.75"/>
-                <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.93 4.93l1.41 1.41M13.66 13.66l1.41 1.41M4.93 15.07l1.41-1.41M13.66 6.34l1.41-1.41" stroke="#FCD34D" strokeWidth="1.75" strokeLinecap="round"/>
-              </svg>
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M17.5 10.5a7.5 7.5 0 01-9.5-9.5 7.5 7.5 0 109.5 9.5z" stroke="var(--color-text-3)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            )}
-          </motion.span>
-          <span className="font-body font-bold text-[13px] text-[var(--color-text-2)] group-hover:text-[var(--color-text-1)] transition-colors">
-            {isDark ? "Light Mode" : "Dark Mode"}
-          </span>
-        </button>
-      </div>
-
       {/* Profile footer */}
       <div className="px-4 py-4 border-t border-[var(--color-border)]">
         <Link href="/profile" className="flex items-center gap-3 group">
