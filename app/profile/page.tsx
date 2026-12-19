@@ -484,14 +484,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex flex-col">
-      <PageHeader title="PROFILE"
-        action={
-          <button onClick={() => setEditOpen(true)}
-            className="w-8 h-8 rounded-[8px] bg-[var(--color-primary)] flex items-center justify-center">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="white" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </button>
-        }
-      />
+      <PageHeader title="PROFILE" />
 
       <div className="flex flex-col gap-4 px-4 py-4">
 
