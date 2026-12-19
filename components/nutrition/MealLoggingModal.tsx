@@ -39,7 +39,7 @@ export default function MealLoggingModal({
   onClose,
   onSuccess,
 }: MealLoggingModalProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>("photo");
+  const [activeTab, setActiveTab] = useState<TabKey>("describe");
   const [resetKey, setResetKey] = useState(0);
   const scrollContainerRef = useCallback((node: HTMLDivElement | null) => {
     if (node) {
@@ -53,7 +53,7 @@ export default function MealLoggingModal({
   // Reset active tab and increment resetKey whenever the modal closes
   useEffect(() => {
     if (!isOpen) {
-      setActiveTab("photo");
+      setActiveTab("describe");
       setResetKey((k) => k + 1);
     }
   }, [isOpen]);

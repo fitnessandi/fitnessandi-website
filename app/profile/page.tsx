@@ -534,17 +534,8 @@ export default function ProfilePage() {
           </GlowCard>
         </ScrollReveal>
 
-        {/* ── Stats row ── */}
-        <ScrollReveal delay={0.04}>
-          <div className="grid grid-cols-3 gap-2">
-            <StatTile val={`${workoutStreak}d`} label="Workout streak" color="#3B82F6"/>
-            <StatTile val={`${nutritionStreak}d`} label="Nutrition streak" color="#4ADE80"/>
-            <StatTile val={`${totalStreak}d`} label="Total streaks" color="#F59E0B"/>
-          </div>
-        </ScrollReveal>
-
         {/* ── Body metrics ── */}
-        <ScrollReveal delay={0.05}>
+        <ScrollReveal delay={0.04}>
           <GlowCard glowColor="37,99,235">
             <div className="p-4">
               <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide mb-3">BODY METRICS</p>
@@ -639,8 +630,79 @@ export default function ProfilePage() {
           );
         })() : null}
 
-        {/* ── Streaks detail ── */}
+        {/* ── Preferences ── */}
         <ScrollReveal delay={0.06}>
+          <GlowCard glowColor="34,197,94">
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-4">
+                <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide">PREFERENCES</p>
+                <button onClick={() => setPrefsOpen(true)}
+                  className="h-7 px-3 rounded-[8px] bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center gap-1.5 hover:border-[#22C55E] transition-colors">
+                  <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M7.5 1.5l2 2L2 11H0V9L7.5 1.5z" stroke="#22C55E" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  <span className="font-caption text-[9px] font-light text-[#22C55E]">Edit</span>
+                </button>
+              </div>
+              
+              <div className="flex flex-col gap-4">
+                {/* Diet Section */}
+                <div>
+                  <p className="font-heading text-[.75rem] text-[var(--color-text-1)] tracking-wide mb-3">DIET</p>
+                  <div className="flex flex-col gap-3">
+                    <div>
+                      <p className="font-caption text-[10px] font-light text-[var(--color-text-3)] mb-1.5">Food Preferences</p>
+                      <TagList items={foodPreferences} color="#22C55E"/>
+                    </div>
+                    <div>
+                      <p className="font-caption text-[10px] font-light text-[var(--color-text-3)] mb-1.5">Allergies</p>
+                      <TagList items={allergies} color="#F59E0B"/>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Health Section */}
+                <div className="pt-4 border-t border-[var(--color-border)]">
+                  <p className="font-heading text-[.75rem] text-[var(--color-text-1)] tracking-wide mb-3">HEALTH</p>
+                  <div className="flex flex-col gap-3">
+                    <div>
+                      <p className="font-caption text-[10px] font-light text-[var(--color-text-3)] mb-1.5">Medical Conditions</p>
+                      <TagList items={medicalConditions} color="#F87171"/>
+                    </div>
+                    <div>
+                      <p className="font-caption text-[10px] font-light text-[var(--color-text-3)] mb-1.5">Workout Constraints</p>
+                      <TagList items={constraints} color="#A78BFA"/>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Goal Section */}
+                <div className="pt-4 border-t border-[var(--color-border)]">
+                  <p className="font-heading text-[.75rem] text-[var(--color-text-1)] tracking-wide mb-3">GOAL</p>
+                  <div className="flex flex-col gap-3">
+                    <div>
+                      <p className="font-caption text-[10px] font-light text-[var(--color-text-3)] mb-1.5">Primary Goal</p>
+                      <div className="flex flex-wrap gap-2">
+                        <span className="px-3 py-1.5 rounded-full text-[11px] font-medium border" style={{ background: "#22C55E20", color: "#22C55E", borderColor: "#22C55E40" }}>
+                          {goalLabel[goal] || goal || "Not set"}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-caption text-[10px] font-light text-[var(--color-text-3)] mb-1.5">Fitness Level</p>
+                      <div className="flex flex-wrap gap-2">
+                        <span className="px-3 py-1.5 rounded-full text-[11px] font-medium border" style={{ background: "#3B82F620", color: "#3B82F6", borderColor: "#3B82F640" }}>
+                          {level || "Not set"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </GlowCard>
+        </ScrollReveal>
+
+        {/* ── Streaks detail ── */}
+        <ScrollReveal delay={0.07}>
           <GlowCard glowColor="245,158,11">
             <div className="p-4">
               <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide mb-3">STREAKS</p>
@@ -669,106 +731,8 @@ export default function ProfilePage() {
           </GlowCard>
         </ScrollReveal>
 
-        {/* ── Health profile ── */}
-        <ScrollReveal delay={0.07}>
-          <GlowCard glowColor="34,197,94">
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide">HEALTH PROFILE</p>
-                <button onClick={() => setPrefsOpen(true)}
-                  className="h-7 px-3 rounded-[8px] bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center gap-1.5 hover:border-[#22C55E] transition-colors">
-                  <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M7.5 1.5l2 2L2 11H0V9L7.5 1.5z" stroke="#22C55E" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  <span className="font-caption text-[9px] font-light text-[#22C55E]">Edit</span>
-                </button>
-              </div>
-              <div className="flex flex-col gap-3">
-                <div>
-                  <p className="font-body font-bold text-[11px] text-[var(--color-text-3)] uppercase tracking-wider mb-1">Food Preferences</p>
-                  <TagList items={foodPreferences} color="#22C55E"/>
-                </div>
-                <div className="border-t border-[var(--color-border)] pt-3">
-                  <p className="font-body font-bold text-[11px] text-[var(--color-text-3)] uppercase tracking-wider mb-1">Allergies</p>
-                  <TagList items={allergies} color="#F59E0B"/>
-                </div>
-                <div className="border-t border-[var(--color-border)] pt-3">
-                  <p className="font-body font-bold text-[11px] text-[var(--color-text-3)] uppercase tracking-wider mb-1">Medical Conditions</p>
-                  <TagList items={medicalConditions} color="#F87171"/>
-                </div>
-                <div className="border-t border-[var(--color-border)] pt-3">
-                  <p className="font-body font-bold text-[11px] text-[var(--color-text-3)] uppercase tracking-wider mb-1">Workout Constraints</p>
-                  <TagList items={constraints} color="#A78BFA"/>
-                </div>
-              </div>
-            </div>
-          </GlowCard>
-        </ScrollReveal>
-
-        {/* ── Goal & Training ── */}
-        <ScrollReveal delay={0.08}>
-          <GlowCard glowColor="37,99,235">
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide">GOAL & TRAINING</p>
-                <button onClick={() => setPrefsOpen(true)}
-                  className="h-7 px-3 rounded-[8px] bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center gap-1.5 hover:border-[var(--color-primary)] transition-colors">
-                  <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M7.5 1.5l2 2L2 11H0V9L7.5 1.5z" stroke="var(--color-primary)" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  <span className="font-caption text-[9px] font-light text-[var(--color-primary)]">Edit</span>
-                </button>
-              </div>
-              <div className="flex flex-col gap-2">
-                {[
-                  { label: "Primary goal",  val: goalLabel[goal] || goal || "Not set" },
-                  { label: "Fitness level", val: level || "Not set" },
-                ].map(row => (
-                  <div key={row.label} className="flex items-center justify-between py-2.5 border-b border-[var(--color-border)] last:border-0">
-                    <span className="font-body text-[12px] text-[var(--color-text-2)]">{row.label}</span>
-                    <span className="font-body font-bold text-[12px] text-[var(--color-text-1)]">{row.val}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </GlowCard>
-        </ScrollReveal>
-
-        {/* ── Weekly progress chart ── */}
-        <ScrollReveal delay={0.09}>
-          <GlowCard glowColor="37,99,235">
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-heading text-[.875rem] text-[var(--color-text-1)] tracking-wide">THIS WEEK</p>
-                <span className="font-metric text-[11px] text-[var(--color-primary)]">4/7 days active</span>
-              </div>
-              <div className="flex gap-1 items-end h-16">
-                {[65, 80, 0, 90, 72, 0, 0].map((v, i) => (
-                  <motion.div key={i}
-                    initial={{ scaleY: 0 }} animate={{ scaleY: 1 }}
-                    transition={{ duration: 0.4, delay: i * 0.06, ease: "easeOut" }}
-                    style={{ originY: 1 }}
-                    className="flex-1 rounded-t-[4px]"
-                    title={["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]}
-                  >
-                    <div className="w-full rounded-t-[4px]"
-                      style={{
-                        height: v ? `${v}%` : "12%",
-                        background: v ? "var(--color-primary)" : "var(--color-border)",
-                        opacity: v ? 1 : 0.4,
-                        maxHeight: "100%",
-                      }}
-                    />
-                  </motion.div>
-                ))}
-              </div>
-              <div className="flex gap-1 mt-1">
-                {["M","T","W","T","F","S","S"].map((d, i) => (
-                  <span key={i} className="flex-1 text-center font-caption text-[8px] font-light text-[var(--color-text-3)]">{d}</span>
-                ))}
-              </div>
-            </div>
-          </GlowCard>
-        </ScrollReveal>
-
         {/* ── App settings ── */}
-        <ScrollReveal delay={0.1}>
+        <ScrollReveal delay={0.08}>
           <div className="flex flex-col gap-3">
             {/* Appearance */}
             <p className="font-heading text-[.75rem] text-[var(--color-text-3)] tracking-widest uppercase">APPEARANCE</p>
@@ -795,7 +759,6 @@ export default function ProfilePage() {
             <GlowCard glowColor="37,99,235">
               <div className="overflow-hidden rounded-[18px]">
                 {[
-                  { label: "Preferences",    icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="2" stroke="var(--color-text-2)" strokeWidth="1.25"/><path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M3.05 3.05l1.06 1.06M9.89 9.89l1.06 1.06M3.05 10.95l1.06-1.06M9.89 4.11l1.06-1.06" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinecap="round"/></svg>, val: "Diet, Health & Goal", action: () => setPrefsOpen(true) },
                   { label: "WhatsApp Alerts", icon: <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5a3.5 3.5 0 013.5 3.5v2.5l1 1.5H2.5l1-1.5V5A3.5 3.5 0 017 1.5z" stroke="var(--color-text-2)" strokeWidth="1.25"/><path d="M5.5 11a1.5 1.5 0 003 0" stroke="var(--color-text-2)" strokeWidth="1.25" strokeLinecap="round"/></svg>, val: whatsappOptIn ? "On" : "Off", action: () => setWhatsappOpen(true) },
                 ].map((item, i) => (
                   <button key={item.label} onClick={(item as any).action}
