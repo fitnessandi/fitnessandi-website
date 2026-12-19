@@ -36,17 +36,18 @@ const NAV = [
       </svg>
     ),
   },
-  {
-    label: "Progress",
-    href: "/progress",
-    icon: (a: boolean) => (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <path d="M3 15L8 9l5 3 5-7" stroke={a ? "var(--color-primary)" : "var(--color-text-3)"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
-        <circle cx="8" cy="9" r="1.5" fill={a ? "var(--color-primary)" : "var(--color-text-3)"}/>
-        <circle cx="13" cy="12" r="1.5" fill={a ? "var(--color-primary)" : "var(--color-text-3)"}/>
-      </svg>
-    ),
-  },
+  // Temporarily hidden - will be developed in future
+  // {
+  //   label: "Progress",
+  //   href: "/progress",
+  //   icon: (a: boolean) => (
+  //     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+  //       <path d="M3 15L8 9l5 3 5-7" stroke={a ? "var(--color-primary)" : "var(--color-text-3)"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
+  //       <circle cx="8" cy="9" r="1.5" fill={a ? "var(--color-primary)" : "var(--color-text-3)"}/>
+  //       <circle cx="13" cy="12" r="1.5" fill={a ? "var(--color-primary)" : "var(--color-text-3)"}/>
+  //     </svg>
+  //   ),
+  // },
 ];
 
 export default function SideNav() {

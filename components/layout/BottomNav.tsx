@@ -39,17 +39,18 @@ const NAV = [
       </svg>
     ),
   },
-  {
-    label: "Progress",
-    href: "/progress",
-    icon: (active: boolean) => (
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-        <path d="M4 17L9 11l5 3 5-7" stroke={active ? "var(--color-primary)" : "var(--color-text-3)"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
-        <circle cx="9" cy="11" r="1.5" fill={active ? "var(--color-primary)" : "var(--color-text-3)"}/>
-        <circle cx="14" cy="14" r="1.5" fill={active ? "var(--color-primary)" : "var(--color-text-3)"}/>
-      </svg>
-    ),
-  },
+  // Temporarily hidden - will be developed in future
+  // {
+  //   label: "Progress",
+  //   href: "/progress",
+  //   icon: (active: boolean) => (
+  //     <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+  //       <path d="M4 17L9 11l5 3 5-7" stroke={active ? "var(--color-primary)" : "var(--color-text-3)"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
+  //       <circle cx="9" cy="11" r="1.5" fill={active ? "var(--color-primary)" : "var(--color-text-3)"}/>
+  //       <circle cx="14" cy="14" r="1.5" fill={active ? "var(--color-primary)" : "var(--color-text-3)"}/>
+  //     </svg>
+  //   ),
+  // },
   {
     label: "Me",
     href: "/profile",
